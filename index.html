@@ -1894,6 +1894,7 @@ html[lang=ar] .guide-barre-titre,html[lang=kab] .guide-barre-titre{letter-spacin
           </div>
         </div>
       </div>
+      <p class="rl-erreur" id="foErreur" role="alert" hidden></p>
       <div class="rl-actions">
         <button id="foAjouter" class="bouton-plein ajout" data-t="ajouter">Ajouter</button>
         <button type="button" id="foAnnuler" class="rl-annuler" data-t="rlAnnuler">Annuler</button>
@@ -2115,7 +2116,7 @@ html[lang=ar] .guide-barre-titre,html[lang=kab] .guide-barre-titre{letter-spacin
       </a>
 
       <div class="rappels" id="rappels" hidden>
-        <span class="lg" data-t="rpTitre">Rappels à 09:00</span>
+        <span class="lg" data-t="rpTitre">Rappels</span>
         <p class="aide" data-t="rpAide">Une semaine avant et la veille de la reprise, du repos et des formations ; la veille et le jour même des anniversaires et événements.</p>
         <div class="bascule mini-bascule" role="group">
           <button type="button" data-rappels="1" aria-pressed="true" data-t="rpOui">Activés</button>
@@ -2179,7 +2180,7 @@ html[lang=ar] .guide-barre-titre,html[lang=kab] .guide-barre-titre{letter-spacin
 /* ---------- stockage tolérant aux pannes ---------- */
 var memoire = {};
 function lire(k){ try { var v = localStorage.getItem(k); return v === null ? memoire[k] : v; } catch(e){ return memoire[k]; } }
-function ecrire(k,v){ memoire[k] = v; try { localStorage.setItem(k,v); } catch(e){} rpSurEcriture(k); wgSurEcriture(k); }
+function ecrire(k,v){ memoire[k] = v; try { localStorage.setItem(k,v); } catch(e){} MVT = null; rpSurEcriture(k); wgSurEcriture(k); }
 
 /* ---------- utilitaires de dates ---------- */
 var JOUR = 86400000;
@@ -2205,8 +2206,8 @@ var LANGUES = {
     noteRappelFutur: "Choisissez une date et une heure \u00E0 venir.",
     noteRappelAff: function(dt, h){ return "Rappel : " + dt + " \u00E0 " + h; },
     noteNotif: "Rappel de note",
-    rpTitre: "Rappels à 09:00",
-    rpAide: "Une semaine avant et la veille de la reprise, du repos et des formations ; la veille et le jour même des anniversaires et événements ; les notes avec rappel, à l'heure choisie.",
+    rpTitre: "Rappels",
+    rpAide: "À 09:00 : une semaine avant et la veille de la reprise, du congé et des formations ; la veille et le jour même des anniversaires et événements. À 08:00 le jour de la reprise : la douaa du travail. À 18:00 le dernier jour de travail : « Bon congé ». Les notes avec rappel, à l'heure choisie.",
     rpOui: "Activés",
     rpNon: "Désactivés",
     rpCanal: "Rappels",
@@ -2216,12 +2217,13 @@ var LANGUES = {
     rp: {
       jours: ["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"],
       date: function(j, n, m){ return j + " " + n + " " + m.toLowerCase(); },
-      a9h: function(dt){ return dt + " à 09:00"; },
+      a9h: function(dt, h){ return dt + " à " + (h || "09:00"); },
       repriseJ7: function(v){ return ["Reprise dans 7 jours", "Retour sur chantier le " + v.date + "."]; },
       repriseJ1: function(v){ return ["Reprise demain", "Retour sur chantier demain, " + v.date + "."]; },
       douaaJ0: function(){ return ["Bonne reprise \u2014 premier jour de travail", DOUAA_TRAVAIL]; },
       reposJ7: function(v){ return ["Repos dans 7 jours", "Votre congé commence le " + v.date + "."]; },
       reposJ1: function(v){ return ["Repos demain", "Votre congé commence demain, " + v.date + "."]; },
+      bonConge: function(){ return ["Bon congé \u2014 dernier jour de travail", DOUAA_CONGE]; },
       formJ7: function(v){ return ["Formation dans 7 jours", v.nom + (v.fin ? ", du " + v.deb + " au " + v.fin : ", le " + v.deb) + "."]; },
       formJ1: function(v){ return ["Formation demain", v.nom + " commence demain, " + v.deb + "."]; },
       anivJ1: function(v){ return ["Anniversaire demain", v.n > 0 ? v.nom + " fêtera ses " + v.n + (v.n === 1 ? " an" : " ans") + " demain." : v.nom + ", " + v.date + "."]; },
@@ -2319,6 +2321,9 @@ var LANGUES = {
     rlErrVerif: "V\u00E9rifiez le premier jour, le nombre de jours et l'effet calcul\u00E9, puis appuyez \u00E0 nouveau.",
     rlErrEffet: "Indiquez l'effet sur le reliquat, en jours.",
     rlErrZero: "L'effet ne peut pas \u00EAtre 0.",
+    rlErrChev: "Ces dates chevauchent \u00AB {nom} \u00BB ({du} \u2192 {au}). Changez le premier jour ou le nombre de jours.",
+    rlErrSurConge: "Une prolongation de cong\u00E9 se pose sur des jours de travail. Le {d} est d\u00E9j\u00E0 un jour de cong\u00E9.",
+    rlErrSurTravail: "Un maintien se pose sur des jours de cong\u00E9. Le {d} est d\u00E9j\u00E0 un jour de travail.",
     foSupprime: "Formation supprim\u00E9e",
     noteSupprimee: "Note supprim\u00E9e",
     persoSupprime: "\u00C9v\u00E9nement supprim\u00E9",
@@ -2432,8 +2437,8 @@ var LANGUES = {
     noteRappelFutur: "Choose a future date and time.",
     noteRappelAff: function(dt, h){ return "Reminder: " + dt + " at " + h; },
     noteNotif: "Note reminder",
-    rpTitre: "Reminders at 09:00",
-    rpAide: "One week before and the day before your return, your leave and trainings; the day before and on the day of birthdays and events; notes with a reminder, at the chosen time.",
+    rpTitre: "Reminders",
+    rpAide: "At 09:00: one week before and the day before your return, your leave and trainings; the day before and on the day of birthdays and events. At 08:00 on your return day: the work prayer. At 18:00 on your last day of work: \u201CEnjoy your leave\u201D. Notes with a reminder, at the chosen time.",
     rpOui: "On",
     rpNon: "Off",
     rpCanal: "Reminders",
@@ -2443,12 +2448,13 @@ var LANGUES = {
     rp: {
       jours: ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
       date: function(j, n, m){ return j + " " + n + " " + m; },
-      a9h: function(dt){ return dt + " at 09:00"; },
+      a9h: function(dt, h){ return dt + " at " + (h || "09:00"); },
       repriseJ7: function(v){ return ["Back to work in 7 days", "Back on site on " + v.date + "."]; },
       repriseJ1: function(v){ return ["Back to work tomorrow", "Back on site tomorrow, " + v.date + "."]; },
       douaaJ0: function(){ return ["Have a good return \u2014 first day of work", DOUAA_TRAVAIL]; },
       reposJ7: function(v){ return ["Leave in 7 days", "Your leave starts on " + v.date + "."]; },
       reposJ1: function(v){ return ["Leave starts tomorrow", "Your leave starts tomorrow, " + v.date + "."]; },
+      bonConge: function(){ return ["Enjoy your leave \u2014 last day of work", DOUAA_CONGE]; },
       formJ7: function(v){ return ["Training in 7 days", v.nom + (v.fin ? ", from " + v.deb + " to " + v.fin : ", on " + v.deb) + "."]; },
       formJ1: function(v){ return ["Training tomorrow", v.nom + " starts tomorrow, " + v.deb + "."]; },
       anivJ1: function(v){ return ["Birthday tomorrow", v.n > 0 ? v.nom + " turns " + v.n + " tomorrow." : v.nom + ", " + v.date + "."]; },
@@ -2530,6 +2536,9 @@ var LANGUES = {
     rlErrVerif: "Check the first day, the number of days and the calculated effect, then tap again.",
     rlErrEffet: "Enter the effect on the balance, in days.",
     rlErrZero: "The effect cannot be 0.",
+    rlErrChev: "These dates overlap \u201C{nom}\u201D ({du} \u2192 {au}). Change the first day or the number of days.",
+    rlErrSurConge: "A leave extension goes on work days. {d} is already a leave day.",
+    rlErrSurTravail: "A work extension goes on leave days. {d} is already a work day.",
     foSupprime: "Training deleted",
     noteSupprimee: "Note deleted",
     persoSupprime: "Event deleted",
@@ -2661,8 +2670,8 @@ var LANGUES = {
     noteRappelFutur: "Fren azemz d usrag ara d-yasen.",
     noteRappelAff: function(dt, h){ return "Asmekti : " + dt + " \u0263ef " + h; },
     noteNotif: "Asmekti n tezmilt",
-    rpTitre: "Asmekti ɣef 09:00",
-    rpAide: "Simana uqbel d yiwen n wass uqbel tuɣalin, imuras d uselmed ; yiwen n wass uqbel d wass n tlalit d tedyanin ; tizmilin s usmekti, deg usrag i tferneḍ.",
+    rpTitre: "Ismekta",
+    rpAide: "Ɣef 09:00 : simana uqbel d yiwen n wass uqbel tuɣalin, imuras d uselmed ; yiwen n wass uqbel d wass n tlalit d tedyanin. Ɣef 08:00 ass n tuɣalin : ddeɛwa n umahil. Ɣef 18:00 ass aneggaru n umahil : « Imuras igerrzen ». Tizmilin s usmekti, deg usrag i tferneḍ.",
     rpOui: "Yermed",
     rpNon: "Yensa",
     rpCanal: "Asmekti",
@@ -2672,12 +2681,13 @@ var LANGUES = {
     rp: {
       jours: ["Acer","Arim","Aram","Ahad","Amhad","Sem","Sed"],
       date: function(j, n, m){ return j + " " + n + " " + m; },
-      a9h: function(dt){ return dt + " ɣef 09:00"; },
+      a9h: function(dt, h){ return dt + " ɣef " + (h || "09:00"); },
       repriseJ7: function(v){ return ["Tuɣalin ɣer umahil deg 7 wussan", v.date + "."]; },
       repriseJ1: function(v){ return ["Tuɣalin ɣer umahil azekka", v.date + "."]; },
       douaaJ0: function(){ return ["Tu\u0263alin igerrzen \u2014 ass amezwaru n umahil", DOUAA_TRAVAIL]; },
       reposJ7: function(v){ return ["Imuras deg 7 wussan", v.date + "."]; },
       reposJ1: function(v){ return ["Imuras azekka", v.date + "."]; },
+      bonConge: function(){ return ["Imuras igerrzen \u2014 ass aneggaru n umahil", DOUAA_CONGE]; },
       formJ7: function(v){ return ["Aselmed deg 7 wussan", v.nom + " : " + v.deb + (v.fin ? " → " + v.fin : "") + "."]; },
       formJ1: function(v){ return ["Aselmed azekka", v.nom + " : " + v.deb + "."]; },
       anivJ1: function(v){ return ["Tlalit azekka", v.nom + (v.n > 0 ? " : " + v.n + " iseggasen." : " : " + v.date + ".")]; },
@@ -2758,6 +2768,9 @@ var LANGUES = {
     rlErrVerif: "Senqed ass amezwaru, am\u1E0Dan n wussan d usnifel yettwa\u1E25esben, syin sit tikkelt-nni\u1E0Den.",
     rlErrEffet: "Sekcem asnifel \u0263ef um\u1E0Dan, s wussan.",
     rlErrZero: "Asnifel ur yezmir ara ad yili 0.",
+    rlErrChev: "Izemzen-a mlalen d \u00AB {nom} \u00BB ({du} \u2192 {au}). Beddel ass amezwaru ne\u0263 am\u1E0Dan n wussan.",
+    rlErrSurConge: "As\u0263ezzef n usgunfu yettili deg wussan n umahil. {d} d ass n yimuras yakan.",
+    rlErrSurTravail: "As\u0263ezzef n umahil yettili deg wussan n yimuras. {d} d ass n umahil yakan.",
     foSupprime: "Aselmed yettwakkes",
     noteSupprimee: "Tazmilt tettwakkes",
     persoSupprime: "Tadyant tettwakkes",
@@ -2888,8 +2901,8 @@ var LANGUES = {
     noteRappelFutur: "\u0627\u062E\u062A\u0631 \u062A\u0627\u0631\u064A\u062E\u0627\u064B \u0648\u0648\u0642\u062A\u0627\u064B \u0642\u0627\u062F\u0645\u064A\u0646.",
     noteRappelAff: function(dt, h){ return "\u062A\u0630\u0643\u064A\u0631: " + dt + " \u0639\u0644\u0649 \u0627\u0644\u0633\u0627\u0639\u0629 " + h; },
     noteNotif: "\u062A\u0630\u0643\u064A\u0631 \u0628\u0645\u0644\u0627\u062D\u0638\u0629",
-    rpTitre: "التذكيرات على الساعة 09:00",
-    rpAide: "قبل أسبوع وفي اليوم السابق للاستئناف والراحة والتكوين؛ وفي اليوم السابق ويوم أعياد الميلاد والمناسبات؛ والملاحظات المزوّدة بتذكير في الوقت المختار.",
+    rpTitre: "التذكيرات",
+    rpAide: "على الساعة 09:00: قبل أسبوع وفي اليوم السابق للاستئناف والعطلة والتكوين؛ وفي اليوم السابق ويوم أعياد الميلاد والمناسبات. على الساعة 08:00 يوم الاستئناف: دعاء العمل. على الساعة 18:00 آخر يوم عمل: «عطلة سعيدة». والملاحظات المزوّدة بتذكير في الوقت المختار.",
     rpOui: "مفعّلة",
     rpNon: "معطّلة",
     rpCanal: "التذكيرات",
@@ -2899,13 +2912,14 @@ var LANGUES = {
     rp: {
       jours: ["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"],
       date: function(j, n, m){ return j + " " + n + " " + m; },
-      a9h: function(dt){ return dt + " على الساعة 09:00"; },
+      a9h: function(dt, h){ return dt + " على الساعة " + (h || "09:00"); },
       age: function(n){ return n === 1 ? "سنة واحدة" : n === 2 ? "سنتان" : n + (n >= 3 && n <= 10 ? " سنوات" : " سنة"); },
       repriseJ7: function(v){ return ["الاستئناف بعد 7 أيام", "العودة إلى العمل يوم " + v.date + "."]; },
       repriseJ1: function(v){ return ["الاستئناف غداً", "العودة إلى العمل غداً، " + v.date + "."]; },
       douaaJ0: function(){ return ["\u0639\u0648\u062F\u0629 \u0645\u0648\u0641\u0642\u0629 \u2014 \u0623\u0648\u0644 \u064A\u0648\u0645 \u0639\u0645\u0644", DOUAA_TRAVAIL]; },
       reposJ7: function(v){ return ["الراحة بعد 7 أيام", "تبدأ عطلتك يوم " + v.date + "."]; },
       reposJ1: function(v){ return ["الراحة غداً", "تبدأ عطلتك غداً، " + v.date + "."]; },
+      bonConge: function(){ return ["عطلة سعيدة \u2014 آخر يوم عمل", DOUAA_CONGE]; },
       formJ7: function(v){ return ["تكوين بعد 7 أيام", v.nom + (v.fin ? "، من " + v.deb + " إلى " + v.fin : "، يوم " + v.deb) + "."]; },
       formJ1: function(v){ return ["تكوين غداً", "يبدأ " + v.nom + " غداً، " + v.deb + "."]; },
       anivJ1: function(v){ return ["عيد ميلاد غداً", v.n > 0 ? v.nom + ": " + this.age(v.n) + " غداً." : v.nom + "، " + v.date + "."]; },
@@ -3004,6 +3018,9 @@ var LANGUES = {
     rlErrVerif: "\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u064A\u0648\u0645 \u0627\u0644\u0623\u0648\u0644 \u0648\u0639\u062F\u062F \u0627\u0644\u0623\u064A\u0627\u0645 \u0648\u0627\u0644\u0623\u062B\u0631 \u0627\u0644\u0645\u062D\u0633\u0648\u0628\u060C \u062B\u0645 \u0627\u0636\u063A\u0637 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649.",
     rlErrEffet: "\u0623\u062F\u062E\u0644 \u0627\u0644\u0623\u062B\u0631 \u0639\u0644\u0649 \u0627\u0644\u0631\u0635\u064A\u062F \u0628\u0627\u0644\u0623\u064A\u0627\u0645.",
     rlErrZero: "\u0644\u0627 \u064A\u0645\u0643\u0646 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0627\u0644\u0623\u062B\u0631 0.",
+    rlErrChev: "هذه التواريخ تتداخل مع «{nom}» (من {du} إلى {au}). غيّر اليوم الأول أو عدد الأيام.",
+    rlErrSurConge: "تمديد العطلة يكون على أيام العمل. يوم {d} هو أصلاً يوم عطلة.",
+    rlErrSurTravail: "تمديد العمل يكون على أيام العطلة. يوم {d} هو أصلاً يوم عمل.",
     foSupprime: "\u062A\u0645 \u062D\u0630\u0641 \u0627\u0644\u062A\u0643\u0648\u064A\u0646",
     noteSupprimee: "\u062A\u0645 \u062D\u0630\u0641 \u0627\u0644\u0645\u0644\u0627\u062D\u0638\u0629",
     persoSupprime: "\u062A\u0645 \u062D\u0630\u0641 \u0627\u0644\u0645\u0646\u0627\u0633\u0628\u0629",
@@ -3366,12 +3383,11 @@ function rendreStatut(){
   document.getElementById("dateJour").textContent =
     T().jours[aujourdhui.getDay()] + " " + joli(aujourdhui);
 
-  var p = position(aujourdhui);
-  var enTravail = p < joursTravail();
-  var longueur = enTravail ? joursTravail() : joursConge();
-  var indice = enTravail ? p + 1 : p - joursTravail() + 1;
-  var reste = longueur - indice + 1;
-  var bascule = plus(aujourdhui, reste);
+  // période réelle : rotation corrigée par les prolongations et maintiens
+  var pr = periodeReelle(aujourdhui);
+  var enTravail = pr.travail;
+  var longueur = pr.longueur, indice = pr.indice, reste = pr.reste;
+  var bascule = plus(pr.fin, 1);
 
   var el = document.getElementById("etat");
   el.textContent = enTravail ? T().travail : T().conge;
@@ -3400,10 +3416,17 @@ function rendreRuban(){
   var frise = document.getElementById("frise");
   frise.innerHTML = "";
 
-  var p = position(aujourdhui);
-  var debut = plus(aujourdhui, -p - cycle());        // un cycle avant celui en cours
-  var nbCycles = 5;
-  var total = nbCycles * cycle();
+  /* périodes réelles, de la période précédant celle en cours jusqu'à
+     environ quatre cycles plus loin ; chaque bloc s'arrête où le suivant commence */
+  var enCours = periodeReelle(aujourdhui);
+  var debut = periodeReelle(plus(enCours.debut, -1)).debut;
+  var periodes = [], curseur = debut, horizon = plus(aujourdhui, 4 * cycle());
+  while(ecart(curseur, horizon) <= 0 && periodes.length < 40){
+    var pe = periodeReelle(curseur);
+    periodes.push(pe);
+    curseur = plus(pe.fin, 1);
+  }
+  var total = ecart(curseur, debut);
   frise.style.width = (total*PX + MARGE*2) + "px";
 
   function abscisse(dt){ return MARGE + ecart(dt, debut)*PX; }
@@ -3447,11 +3470,7 @@ function rendreRuban(){
     el.title = joli(dt) + " → " + joli(fin);
     frise.appendChild(el);
   }
-  for(var i=0; i<nbCycles; i++){
-    var dt = plus(debut, i*cycle());
-    bloc(dt, joursTravail(), true);
-    bloc(plus(dt, joursTravail()), joursConge(), false);
-  }
+  periodes.forEach(function(pe){ bloc(pe.debut, pe.longueur, pe.travail); });
 
   /* épingle du jour */
   var xa = abscisse(aujourdhui) + PX/2;
@@ -3529,7 +3548,7 @@ function rendreMois(){
   for(var j=1; j<=nbJours; j++){
     var x = d(an, mo+1, j);
     var c = document.createElement("div");
-    var w = travaille(x);
+    var w = travailleReel(x);
     c.className = "case " + (w ? "c-travail" : "c-conge");
     if(ramadanDe(x)) c.classList.add("ramadan");
     var f = feteDu(x);
@@ -3576,7 +3595,7 @@ function rendreMois(){
       var titre = o.ar
         ? '<span class="ar" dir="rtl" lang="ar">' + o.nom + '</span>'
         : o.nom;
-      var w = travaille(o.deb);
+      var w = travailleReel(o.deb);
       var jeton = '<span class="jeton ' + (w ? "j-travail" : "j-conge") + '">' +
                   (w ? T().legTravail : T().legConge) + '</span>';
       var suite = o.duree > 1
@@ -3647,7 +3666,7 @@ function rendreAnnee(){
     }
     for(var j=1; j<=nbJours; j++){
       var x = d(an, mo+1, j);
-      var w = travaille(x);
+      var w = travailleReel(x);
       if(w) nbTravail++; else nbConge++;
       var c2 = document.createElement("div");
       c2.className = "mc " + (w ? "m-travail" : "m-conge");
@@ -3795,12 +3814,9 @@ function rendreCheck(){
   var boite = document.getElementById("checkRes");
   if(!ckJour.value){ boite.hidden = true; return; }
   var x = d(+ckAnnee.value, +ckMois.value + 1, +ckJour.value);
-  var pos = position(x);
-  var w = pos < joursTravail();
-  var longueur = w ? joursTravail() : joursConge();
-  var indice = w ? pos + 1 : pos - joursTravail() + 1;
-  var debut = plus(x, -(indice - 1));
-  var fin = plus(debut, longueur - 1);
+  var pr = periodeReelle(x);
+  var w = pr.travail, longueur = pr.longueur, indice = pr.indice;
+  var debut = pr.debut, fin = pr.fin;
 
   boite.hidden = false;
   boite.className = "resultat " + (w ? "r-travail" : "r-conge");
@@ -4136,10 +4152,8 @@ function enregistrerForm(){
   FORMATIONS.sort(function(a,b){ return a.deb < b.deb ? -1 : 1; });
   ecrire("enafor.formations", JSON.stringify(FORMATIONS));
   rendreFormations();
-  if(typeof rendreReliquats === "function") rendreReliquats();
-  rendreMois();
-  if(document.getElementById("vueAnnee") &&
-     !document.getElementById("vueAnnee").hidden) rendreAnnee();
+  // une formation pendant le congé change la période réelle : tout suit
+  tout();
 }
 function rendreFormations(){
   var boite = document.getElementById("foListe");
@@ -4202,6 +4216,11 @@ document.getElementById("foAjouter").onclick = function(){
   var d1 = trioLire(fdJour, fdMois, fdAnnee);
   var d2 = trioLire(ffJour, ffMois, ffAnnee);
   if(ecart(d2, d1) < 0){ var t2 = d1; d1 = d2; d2 = t2; }
+  var foErr = document.getElementById("foErreur");
+  var pbFo = chevauchement(iso(d1), iso(d2),
+    FORMATIONS.concat((typeof RELIQUATS !== "undefined" && RELIQUATS) ? RELIQUATS : []), null);
+  if(pbFo){ foErr.textContent = pbFo; foErr.hidden = false; vibrer(30); return; }
+  foErr.hidden = true;
   FORMATIONS.push({
     id: String(Date.now()) + String(Math.floor(Math.random()*1000)),
     nom: nom, deb: iso(d1), fin: iso(d2)
@@ -4327,13 +4346,46 @@ function rlTous(){
 
 /* un jour couvert par un mouvement — appelée par le calendrier ; la garde
    protège d'un appel qui surviendrait avant le chargement de la liste */
-function reliquatLe(x){
+function reliquatLe(x){ return mvtDu(x); }
+
+/* ---------- état réel d'un jour : rotation + mouvements ----------
+   Un mouvement change la nature des jours qu'il couvre : un maintien (effet
+   positif, formations pendant le congé comprises) les rend travaillés, une
+   prolongation de congé (effet négatif) les rend chômés. Tout ce qui affiche
+   une période (haut de l'appli, frise, calendrier, vérificateur, rappels,
+   widget) part de cet état réel : des jours voisins de même nature forment
+   une seule période, sans chevauchement. travaille(x) reste la rotation
+   théorique, base du calcul des reliquats. */
+var MVT = null;              // jour (aaaa-mm-jj) -> mouvement ; vidé à chaque écriture
+function mvtDu(x){
   if(typeof RELIQUATS === "undefined" || !RELIQUATS) return null;
-  var k = iso(x), l = rlTous();
-  for(var i=0;i<l.length;i++){
-    if(k >= l[i].deb && k <= l[i].fin) return l[i];
+  if(!MVT){
+    var t = {};
+    rlTous().forEach(function(m){
+      if(!m || typeof m.deb !== "string" || typeof m.fin !== "string" || !m.val) return;
+      var a = depuisIso(m.deb), b = depuisIso(m.fin);
+      if(ecart(b, a) < 0 || ecart(b, a) > 400) return;
+      for(var y = a; ecart(b, y) >= 0; y = plus(y, 1)){
+        var k = iso(y);
+        if(!t[k]) t[k] = m;              // en cas de doublon ancien, le premier compte
+      }
+    });
+    MVT = t;
   }
-  return null;
+  return MVT[iso(x)] || null;
+}
+function travailleReel(x){
+  var m = mvtDu(x);
+  return m ? m.val > 0 : travaille(x);
+}
+/* la période réelle qui contient x : jours consécutifs de même nature */
+function periodeReelle(x){
+  var w = travailleReel(x), a = x, b = x, n = 0;
+  while(n++ < 400 && travailleReel(plus(a, -1)) === w) a = plus(a, -1);
+  n = 0;
+  while(n++ < 400 && travailleReel(plus(b, 1)) === w) b = plus(b, 1);
+  return { travail:w, debut:a, fin:b, longueur:ecart(b, a) + 1,
+           indice:ecart(x, a) + 1, reste:ecart(b, x) + 1 };
 }
 
 /* tout mouvement compte dès sa saisie, passé ou à venir */
@@ -4423,6 +4475,32 @@ function rlDates(){
   var n = rlNbLire();
   return { d1:d1, d2:plus(d1, n - 1), n:n };
 }
+/* Un mouvement ne peut ni chevaucher un autre (formations comprises), ni se
+   poser sur des jours de la mauvaise nature : une prolongation de congé va
+   sur des jours de travail, un maintien sur des jours de congé (rotation). */
+function chevauchement(k1, k2, liste, exclure){
+  for(var i=0;i<liste.length;i++){
+    var m = liste[i];
+    if(!m || m.id === exclure || typeof m.deb !== "string" || typeof m.fin !== "string") continue;
+    if(m.deb <= k2 && m.fin >= k1){
+      var nom = m.nom || (m.val > 0 ? T().rlMaintien : m.val < 0 ? T().rlProlong : "");
+      return T().rlErrChev.replace("{nom}", nom)
+        .replace("{du}", joli(depuisIso(m.deb))).replace("{au}", joli(depuisIso(m.fin)));
+    }
+  }
+  return "";
+}
+function rlConflit(d1, d2, maintien, exclure){
+  var pb = chevauchement(iso(d1), iso(d2), rlTous(), exclure);
+  if(pb) return pb;
+  for(var x = d1; ecart(d2, x) >= 0; x = plus(x, 1)){
+    if(travaille(x) === maintien){
+      return (maintien ? T().rlErrSurTravail : T().rlErrSurConge)
+        .replace("{d}", T().rp.jours[x.getDay()] + " " + joli(x));
+    }
+  }
+  return "";
+}
 function rlCalcule(r){ return rlArrondi((rlSens === "t" ? 1 : -1) * r.n * rlFacteur()); }
 
 function rlErreur(txt){
@@ -4483,9 +4561,12 @@ function rlEnregistrer(eclairer){
   ecrire("enafor.reliquats", JSON.stringify(RELIQUATS));
   ecrire("enafor.reliquatbase", JSON.stringify(RL_BASE));
   rendreReliquats(eclairer);
-  rendreMois();
-  if(document.getElementById("vueAnnee") &&
-     !document.getElementById("vueAnnee").hidden) rendreAnnee();
+  // statut, frise et calendrier suivent les vraies dates
+  MVT = null;
+  rendreStatut();
+  rendreRuban();
+  rendreVue();
+  if(typeof rendreCheck === "function") rendreCheck();
 }
 
 /* ouvrir le formulaire : nouveau mouvement de la nature choisie */
@@ -4717,6 +4798,8 @@ document.getElementById("rlAjouter").onclick = function(){
   if(isNaN(v)){ rlErreur(T().rlErrEffet); return; }
   v = rlArrondi(v);
   if(v === 0){ rlErreur(T().rlErrZero); return; }
+  var conflit = rlConflit(r.d1, r.d2, rlSens === "t", rlEdite);
+  if(conflit){ rlErreur(conflit); vibrer(30); return; }
   var nom = (document.getElementById("rlNom").value || "").trim();
   var photo = rlPhoto();
   var id, msg;
@@ -4796,7 +4879,9 @@ var DOUAAS = [
   "اللهم إنا نسألك في سفرنا هذا البرَّ والتقوى، ومن العمل ما ترضى. اللهم هوِّن علينا سفرنا هذا، واطوِ عنا بُعده.",
   "اللهم أنت الصاحب في السفر، والخليفة في الأهل. اللهم إني أعوذ بك من وعثاء السفر، وكآبة المنظر، وسوء المنقلب في المال والأهل."
 ];
-var DOUAA_TRAVAIL = DOUAAS[0];   // « اللهم بارك لي في عملي… », envoyée le matin de la reprise
+var DOUAA_TRAVAIL = DOUAAS[0];
+// louange envoyée à 18:00 le dernier jour de travail, avec « Bon congé »
+var DOUAA_CONGE = "\u0627\u0644\u062D\u0645\u062F \u0644\u0644\u0647 \u0627\u0644\u0630\u064A \u0628\u0646\u0639\u0645\u062A\u0647 \u062A\u062A\u0645\u0651 \u0627\u0644\u0635\u0627\u0644\u062D\u0627\u062A";   // « اللهم بارك لي في عملي… », envoyée le matin de la reprise
 
 (function(){
   var carte = document.querySelector(".douaa");
@@ -5335,7 +5420,7 @@ if(RP_NATIF){
   } catch(e){ RP_NOTIF = null; }
 }
 var RP_HEURE = 9, RP_HORIZON = 120, RP_MAX = 60, RP_CANAL = "rappels", RP_ID0 = 1001;
-var RP_CLES = { "enafor.reprise":1, "enafor.type":1, "enafor.formations":1,
+var RP_CLES = { "enafor.reprise":1, "enafor.type":1, "enafor.formations":1, "enafor.reliquats":1,
                 "enafor.perso":1, "enafor.notes":1, "enafor.langue":1, "enafor.rappels":1 };
 var rpMinuteur = null, rpGeneration = 0, rpPermission = "", rpPret = false, rpOuvertureVue = false;
 var rpBloc = document.getElementById("rappels"),
@@ -5362,19 +5447,21 @@ function rpCalculer(){
     var txt = L[cle].call(L, v);
     liste.push({ quand: quand, titre: txt[0], texte: txt[1] });
   }
-  // le matin de la reprise, à 08:00 : la douaa du travail
-  if(position(aujourdhui) === 0) ajouter(aujourdhui, 0, "douaaJ0", {}, 8);
-  // rotation : premier jour de travail et premier jour de congé de chaque cycle
-  for(var i = 1; i <= RP_HORIZON + 8; i++){
-    var x = plus(aujourdhui, i), p = position(x);
-    if(p === 0){
+  // périodes réelles (prolongations, maintiens et formations compris) :
+  // chaque passage congé -> travail est une reprise, travail -> congé un départ
+  var avant = travailleReel(plus(aujourdhui, -1));
+  for(var i = 0; i <= RP_HORIZON + 8; i++){
+    var x = plus(aujourdhui, i), w = travailleReel(x);
+    if(w && !avant){
       ajouter(x, 7, "repriseJ7", { date: rpDate(x) });
       ajouter(x, 1, "repriseJ1", { date: rpDate(x) });
-      ajouter(x, 0, "douaaJ0", {}, 8);
-    } else if(p === joursTravail()){
+      ajouter(x, 0, "douaaJ0", {}, 8);          // le matin de la reprise, à 08:00
+    } else if(!w && avant){
       ajouter(x, 7, "reposJ7", { date: rpDate(x) });
       ajouter(x, 1, "reposJ1", { date: rpDate(x) });
+      ajouter(x, 1, "bonConge", {}, 18);         // la veille du congé (dernier jour de travail), à 18:00
     }
+    avant = w;
   }
   // formations
   (FORMATIONS || []).forEach(function(f){
@@ -5483,10 +5570,18 @@ function wgDonnees(){
     .sort(function(a,b){ return a.deb < b.deb ? -1 : (a.deb > b.deb ? 1 : 0); })
     .slice(0, 20)
     .map(function(f){ return { deb:f.deb, fin:f.fin, nom:String(f.nom || "") }; });
+  // mouvements (prolongations, maintiens, formations pendant le congé) proches
+  // d'aujourd'hui : le widget en tient compte, comme le haut de l'appli
+  var kMin = iso(plus(aujourdhui, -200)), kMax = iso(plus(aujourdhui, 400));
+  var mv = (typeof RELIQUATS !== "undefined" && RELIQUATS ? rlTous() : [])
+    .filter(function(m){ return m && m.val && typeof m.deb === "string" && typeof m.fin === "string" &&
+                                m.fin >= kMin && m.deb <= kMax; })
+    .slice(0, 200)
+    .map(function(m){ return { d:m.deb, f:m.fin, t:(m.val > 0) }; });
   return {
-    ok:true, v:1, langue:langue, rtl:(L.dir === "rtl"),
+    ok:true, v:2, langue:langue, rtl:(L.dir === "rtl"),
     reprise:iso(etat.reprise), type:etat.type, travail:r.travail, conge:r.conge,
-    rl:rl, fo:fo, moisC:L.moisC, jours:L.jours,
+    rl:rl, fo:fo, mv:mv, moisC:L.moisC, jours:L.jours,
     t:{ rotation:L.rotation, travail:L.travail, conge:L.conge, jour:L.jour,
         versConge:L.versConge, versTravail:L.versTravail,
         jourRestant:L.jourRestant, joursRestants:L.joursRestants,
@@ -5518,7 +5613,8 @@ function rpAfficher(liste){
   if(actif && rpPermission === "denied"){ msg = T().rpBloque; alerte = true; }
   else if(actif && rpPermission === "granted"){
     var l = liste || rpCalculer();
-    msg = l.length ? T().rpProchain + l[0].titre + " — " + T().rp.a9h(rpDate(l[0].quand)) : T().rpAucun;
+    var hq = l.length ? ("0" + l[0].quand.getHours()).slice(-2) + ":" + ("0" + l[0].quand.getMinutes()).slice(-2) : "";
+    msg = l.length ? T().rpProchain + l[0].titre + " — " + T().rp.a9h(rpDate(l[0].quand), hq) : T().rpAucun;
   }
   rpEtatEl.textContent = msg;
   rpEtatEl.hidden = !msg;
@@ -5680,6 +5776,7 @@ for(var iBL=0; iBL<boutonsLangue.length; iBL++){
 
 /* ---------- rendu global ---------- */
 function tout(){
+  MVT = null;
   rendreEntetes();
   rendreStatut();
   rendreRuban();
@@ -5779,7 +5876,8 @@ foNbEl.addEventListener("change", function(){ foNbEl.value = String(foNbLire());
 var secFo = sectionCompacte({ pre:"fo", form:"foFormZone", nouveau:"foNouveau", annuler:"foAnnuler", ajouter:"foAjouter",
   liste:function(){ return FORMATIONS; }, sauver:function(){ enregistrerForm(); },
   msg:function(){ return T().foAjoutee; },
-  ouvrir:function(){ foNbEl.value = "1"; trioEcrire(fdJour, fdMois, fdAnnee, aujourdhui); foCaler(); } });
+  ouvrir:function(){ foNbEl.value = "1"; trioEcrire(fdJour, fdMois, fdAnnee, aujourdhui); foCaler();
+                     document.getElementById("foErreur").hidden = true; } });
 var secPerso = sectionCompacte({ pre:"perso", form:"persoForm", nouveau:"persoNouveau", annuler:"persoAnnuler", ajouter:"persoAjouter",
   liste:function(){ return PERSO; }, sauver:function(){ enregistrerPerso(); },
   msg:function(){ return T().persoAjoute; } });
