@@ -1,5 +1,5 @@
 /* Rotations ENAFOR — service worker : fonctionnement hors ligne */
-const CACHE = "enafor-tools-web-1.1.5-r1";
+const CACHE = "enafor-tools-web-1.1.5-r2";
 const FICHIERS = [
   "./",
   "./index.html",
